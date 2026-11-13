@@ -1,13 +1,11 @@
 {
-  "compilerOptions": {
-    "types": ["mocha", "chai"],
-    "paths": {
-      "@/*": ["./src/*"]
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
     },
-    "typeRoots": ["./node_modules/@types"],
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "commonjs",
-    "target": "es6",
-    "esModuleInterop": true
-  }
+    {
+      "path": "./tsconfig.app.json"
+    }
+  ]
 }
