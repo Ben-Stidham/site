@@ -46,3 +46,8 @@ npm run build
 ```sh
 npm run lint
 ```
+
+## Credits
+
+- **Icons**: [OieIcons](https://www.opencode.net/adhe/oieicons) by `adhe`, stored in `src/assets/oieicons/` and licensed under the GNU Lesser General Public License v3.0 (`LGPL-3.0`; see [src/assets/oieicons/LICENSE](src/assets/oieicons/LICENSE)). OieIcons builds upon the Breeze, Oxygen, Numix, Aether, and Papirus icon themes.
+- **Color Theme**: Based on [Tokyo Night for Visual Studio Code](https://github.com/tokyo-night/tokyo-night-vscode-theme).

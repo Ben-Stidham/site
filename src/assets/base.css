@@ -1,0 +1,276 @@
+/*
+ * Tokyo Night Base Theme
+ * Based on the official Tokyo Night VS Code theme implementation:
+ * https://github.com/tokyo-night/tokyo-night-vscode-theme
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Backgrounds & Surfaces */
+  --bg: #1a1b26; /* editor.background */
+  --bg-dark: #16161e; /* sideBar.background, statusBar.background */
+  --bg-darker: #14141b; /* input.background */
+  --bg-highlight: #24283b; /* elevated surface / Storm editor.background */
+  --bg-surface: #292e42; /* active line / subtle surface highlight */
+
+  /* Borders & Selection */
+  --border-dark: #101014; /* panel.border */
+  --border: #414868; /* terminal.ansiBlack / UI borders */
+  --border-focus: #545c7e; /* focusBorder base (#545c7e33) */
+  --selection: #515c7e4d; /* editor.selectionBackground */
+
+  /* Foregrounds & Text */
+  --fg: #a9b1d6; /* editor.foreground (main text) */
+  --fg-bright: #c0caf5; /* variables, class names, terminal.ansiWhite */
+  --fg-muted: #9aa5ce; /* secondary / muted text */
+  --comment: #565f89; /* comments, muted UI elements */
+
+  /* Syntax & Accent Colors */
+  --red: #f7768e; /* keywords, HTML elements, CSS units, terminal red */
+  --red-error: #db4b4b; /* editorError.foreground */
+  --orange: #ff9e64; /* number & boolean constants */
+  --yellow: #e0af68; /* function parameters, warnings, terminal yellow */
+  --sand: #cfc9c2; /* parameters inside functions */
+  --green: #9ece6a; /* strings, CSS class names */
+  --teal: #73daca; /* object keys, Markdown links, terminal green */
+  --cyan-light: #b4f9f8; /* regex literal strings */
+  --cyan-dark: #2ac3de; /* language support functions */
+  --cyan: #7dcfff; /* object properties, Markdown headings & code, terminal cyan */
+  --info: #0da0ba; /* editorInfo.foreground */
+  --blue: #7aa2f7; /* function names, CSS properties, terminal blue */
+  --blue-link: #6183bb; /* textLink.foreground */
+  --blue-button: #3d59a1dd; /* button.background */
+  --blue-button-hover: #3d59a1aa; /* button.hoverBackground */
+  --purple: #bb9af7; /* control keywords, storage types, terminal magenta */
+
+  /* ==========================================================================
+   * Semantic Theme Tokens
+   * ========================================================================== */
+
+  --color-background: var(--bg);
+  --color-background-soft: var(--bg-dark);
+  --color-background-mute: var(--bg-highlight);
+  --color-background-input: var(--bg-darker);
+
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-dark);
+  --color-border-hover: var(--comment);
+  --color-focus: var(--blue);
+  --color-selection: var(--selection);
+
+  --color-heading: var(--fg-bright);
+  --color-text: var(--fg);
+  --color-text-muted: var(--fg-muted);
+  --color-text-subtle: var(--comment);
+
+  --color-accent: var(--blue);
+  --color-accent-secondary: var(--purple);
+  --color-link: var(--blue);
+  --color-link-hover: var(--cyan);
+
+  --color-button-bg: var(--blue-button);
+  --color-button-bg-hover: var(--blue-button-hover);
+  --color-button-text: var(--fg-bright);
+
+  --color-error: var(--red-error);
+  --color-warning: var(--yellow);
+  --color-info: var(--info);
+  --color-success: var(--green);
+
+  /* Typography & Layout */
+  --font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
+  --section-gap: 160px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #d5d6db;
+  --bg-dark: #cbccd1;
+  --bg-darker: #e1e2e7;
+  --bg-highlight: #c4c6cd;
+  --bg-surface: #b6b8c3;
+
+  --border-dark: #b6b8c3;
+  --border: #9699a3;
+  --border-focus: #5a4a78;
+  --selection: #9699a34d;
+
+  --fg: #343b58;
+  --fg-bright: #1a1b26;
+  --fg-muted: #565a6e;
+  --comment: #6c6e75;
+
+  --red: #8c4351;
+  --red-error: #8c4351;
+  --orange: #965027;
+  --yellow: #8f5e15;
+  --sand: #634f30;
+  --green: #485e30;
+  --teal: #33635c;
+  --cyan-light: #166775;
+  --cyan-dark: #166775;
+  --cyan: #0f4b6e;
+  --info: #0f4b6e;
+  --blue: #34548a;
+  --blue-link: #34548a;
+  --blue-button: #34548add;
+  --blue-button-hover: #34548aaa;
+  --purple: #5a4a78;
+
+  --color-button-text: #e1e2e7;
+}
+
+/* ==========================================================================
+ * Base Reset & Global Styles
+ * ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-snap-type: y mandatory;
+  scrollbar-color: var(--color-border) var(--color-background-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  min-height: 100vh;
+  color: var(--color-text);
+  background-color: var(--color-background);
+  transition:
+    color 0.3s ease,
+    background-color 0.3s ease;
+  line-height: 1.6;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--color-selection);
+  color: var(--color-heading);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--color-heading);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--color-link-hover);
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+code {
+  color: var(--cyan);
+  background-color: var(--color-background-soft);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 4px;
+  padding: 0.125em 0.375em;
+  font-size: 0.9em;
+}
+
+pre {
+  background-color: var(--color-background-soft);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--color-text);
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--color-text);
+}
+
+button {
+  cursor: pointer;
+  background-color: var(--color-button-bg);
+  color: var(--color-button-text);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+button:hover {
+  background-color: var(--color-button-bg-hover);
+}
+
+input,
+textarea,
+select {
+  background-color: var(--color-background-input);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-subtle);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-focus);
+  outline: none;
+}
