@@ -141,7 +141,11 @@
 html {
   scroll-behavior: smooth;
   scroll-snap-type: y mandatory;
-  scrollbar-color: var(--color-border) var(--color-background-soft);
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
