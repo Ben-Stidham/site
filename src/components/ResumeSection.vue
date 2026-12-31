@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { resumeTimeline, utdEducation, type TimelineEntry } from '@/data/resume'
 
 interface TextSegment {
@@ -8,6 +8,10 @@ interface TextSegment {
 }
 
 const selectedId = ref<string>(resumeTimeline[0]?.id ?? utdEducation.id)
+const highlightPercent = ref<number>(0)
+const skipPositionTransition = ref(false)
+const spineRef = ref<HTMLElement | null>(null)
+let selectionSeq = 0
 
 const isUtdSelected = computed(() => selectedId.value === utdEducation.id)
 
@@ -26,29 +30,66 @@ function getItemPercent(index: number): number {
   return (index / (count - 1)) * 100
 }
 
-const activePosition = computed(() => {
-  const index = selectedTimelineIndex.value
-  if (index < 0) return '0%'
-  return `${getItemPercent(index)}%`
-})
-
-const utdBracketStyle = computed(() => {
+const utdSpan = computed(() => {
   const indices = resumeTimeline
     .map((entry, index) => (entry.duringUtd ? index : -1))
     .filter((index) => index >= 0)
 
   const firstIndex = indices[0] ?? 0
   const lastIndex = indices[indices.length - 1] ?? 0
-  const startPercent = getItemPercent(firstIndex)
-  const endPercent = getItemPercent(lastIndex)
-
   return {
-    top: `calc(${startPercent}% - 10px)`,
-    height: `calc(${Math.max(0, endPercent - startPercent)}% + 20px)`,
+    start: getItemPercent(firstIndex),
+    end: getItemPercent(lastIndex),
   }
 })
 
-function selectItem(id: string) {
+const activePosition = computed(() => `${highlightPercent.value}%`)
+
+const utdBracketStyle = computed(() => {
+  const { start, end } = utdSpan.value
+
+  return {
+    top: `calc(${start}% - 10px)`,
+    height: `calc(${Math.max(0, end - start)}% + 20px)`,
+  }
+})
+
+function getNearestUtdEdge(percent: number): number {
+  const { start, end } = utdSpan.value
+  const distToTop = Math.abs(percent - start)
+  const distToBottom = Math.abs(percent - end)
+  return distToTop <= distToBottom ? start : end
+}
+
+async function selectItem(id: string) {
+  if (id === selectedId.value) return
+  const seq = ++selectionSeq
+
+  if (id === utdEducation.id) {
+    const currentIndex = selectedTimelineIndex.value
+    const currentPercent = currentIndex >= 0 ? getItemPercent(currentIndex) : highlightPercent.value
+    highlightPercent.value = getNearestUtdEdge(currentPercent)
+    selectedId.value = id
+    return
+  }
+
+  const targetIndex = resumeTimeline.findIndex((entry) => entry.id === id)
+  if (targetIndex < 0) return
+  const targetPercent = getItemPercent(targetIndex)
+
+  if (isUtdSelected.value) {
+    const entryEdge = getNearestUtdEdge(targetPercent)
+    if (highlightPercent.value !== entryEdge) {
+      skipPositionTransition.value = true
+      highlightPercent.value = entryEdge
+      await nextTick()
+      if (seq !== selectionSeq) return
+      void spineRef.value?.offsetHeight
+      skipPositionTransition.value = false
+    }
+  }
+
+  highlightPercent.value = targetPercent
   selectedId.value = id
 }
 
@@ -87,17 +128,17 @@ function parseInlineBold(text: string): TextSegment[] {
             <span class="utd-bracket" aria-hidden="true" />
           </button>
 
-          <div class="timeline-spine">
+          <div ref="spineRef" class="timeline-spine">
             <div class="timeline-track" aria-hidden="true">
               <div
                 class="timeline-track-highlight"
-                :class="{ visible: !isUtdSelected }"
+                :class="{ visible: !isUtdSelected, 'no-transition': skipPositionTransition }"
                 :style="{ top: activePosition }"
               />
             </div>
             <div
               class="timeline-glow"
-              :class="{ visible: !isUtdSelected }"
+              :class="{ visible: !isUtdSelected, 'no-transition': skipPositionTransition }"
               :style="{ top: activePosition }"
               aria-hidden="true"
             />
@@ -118,6 +159,7 @@ function parseInlineBold(text: string): TextSegment[] {
               <span class="timeline-text">
                 <span class="timeline-label">{{ entry.label }}</span>
                 <span class="timeline-date">{{ entry.shortDate }}</span>
+                <span class="timeline-kind">{{ entry.kind }}</span>
               </span>
             </button>
           </div>
@@ -160,10 +202,24 @@ function parseInlineBold(text: string): TextSegment[] {
 
               <ul class="details-list">
                 <li v-for="(bullet, index) in selectedEntry.bullets" :key="index">
-                  <template v-for="(segment, segIndex) in parseInlineBold(bullet)" :key="segIndex">
-                    <strong v-if="segment.bold">{{ segment.text }}</strong>
-                    <template v-else>{{ segment.text }}</template>
-                  </template>
+                  <div class="bullet-text">
+                    <template
+                      v-for="(segment, segIndex) in parseInlineBold(bullet.text)"
+                      :key="segIndex"
+                    >
+                      <strong v-if="segment.bold">{{ segment.text }}</strong>
+                      <template v-else>{{ segment.text }}</template>
+                    </template>
+                  </div>
+                  <p v-if="bullet.description?.trim()" class="bullet-description">
+                    <template
+                      v-for="(segment, segIndex) in parseInlineBold(bullet.description)"
+                      :key="segIndex"
+                    >
+                      <strong v-if="segment.bold">{{ segment.text }}</strong>
+                      <template v-else>{{ segment.text }}</template>
+                    </template>
+                  </p>
                 </li>
               </ul>
             </article>
@@ -366,11 +422,14 @@ function parseInlineBold(text: string): TextSegment[] {
   opacity: 0;
   transition:
     top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
+    opacity 0.35s cubic-bezier(0.5, 0, 0.75, 0);
 }
 
 .timeline-track-highlight.visible {
   opacity: 1;
+  transition:
+    top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease-out;
 }
 
 .timeline-glow {
@@ -391,11 +450,18 @@ function parseInlineBold(text: string): TextSegment[] {
   z-index: 2;
   transition:
     top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
+    opacity 0.35s cubic-bezier(0.5, 0, 0.75, 0);
 }
 
 .timeline-glow.visible {
   opacity: 1;
+  transition:
+    top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease-out;
+}
+
+.no-transition {
+  transition: none !important;
 }
 
 .timeline-item-btn {
@@ -462,8 +528,16 @@ function parseInlineBold(text: string): TextSegment[] {
 }
 
 .timeline-date {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--comment);
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.timeline-kind {
+  font-size: 0.68rem;
+  color: var(--comment);
+  opacity: 0.85;
   white-space: nowrap;
   transition: color 0.15s ease;
 }
@@ -473,7 +547,8 @@ function parseInlineBold(text: string): TextSegment[] {
   font-weight: 600;
 }
 
-.timeline-item-btn.active .timeline-date {
+.timeline-item-btn.active .timeline-date,
+.timeline-item-btn.active .timeline-kind {
   color: var(--blue);
 }
 
@@ -481,7 +556,8 @@ function parseInlineBold(text: string): TextSegment[] {
   color: var(--fg-bright);
 }
 
-.timeline-item-btn:hover .timeline-date {
+.timeline-item-btn:hover .timeline-date,
+.timeline-item-btn:hover .timeline-kind {
   color: var(--purple);
 }
 
@@ -598,6 +674,16 @@ function parseInlineBold(text: string): TextSegment[] {
 .details-list strong {
   color: var(--fg-bright);
   font-weight: 600;
+}
+
+.bullet-description {
+  margin-top: 0.3rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  white-space: pre-line;
 }
 
 .coursework-grid {
